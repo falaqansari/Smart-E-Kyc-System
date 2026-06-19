@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart e-KYC System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏦 Smart e-KYC System</h1>
+            <button id="themeToggle" class="theme-toggle">☀️ Light</button>
+        </div>
+
+        <div class="hero">
+            <h1>🏦 Smart e-KYC System</h1>
+            <p>AI-Powered Identity Verification</p>
+        </div>
+
+        <div class="cards-grid">
+            <div class="card" onclick="window.location.href='/application'">
+                <div class="card-icon">🆕</div>
+                <h2>New Applicant</h2>
+                <p>Start verification</p>
+                <ul>
+                    <li>✓ Upload Aadhaar & PAN</li>
+                    <li>✓ Face verification</li>
+                    <li>✓ OTP & KBA</li>
+                    <li>✓ Instant decision</li>
+                </ul>
+                <button class="btn" style="margin-top: 20px;">🚀 Start Application</button>
+            </div>
+
+            <div class="card" onclick="window.location.href='/records'">
+                <div class="card-icon" style="background: #0FA3B1;">🔍</div>
+                <h2>Check Status</h2>
+                <p>Track application</p>
+                <ul>
+                    <li>✓ Search by Ticket ID</li>
+                    <li>✓ View status</li>
+                    <li>✓ Download reports</li>
+                    <li>✓ Check records</li>
+                </ul>
+                <button class="btn" style="margin-top: 20px;">📊 View Status</button>
+            </div>
+        </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>View KYC Records</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔍 View KYC Records</h1>
+            <div style="display: flex; gap: 10px;">
+                <button id="themeToggle" class="theme-toggle">☀️ Light</button>
+                <button class="btn btn-danger" onclick="window.location.href='/'" style="max-width: 150px; padding: 12px 24px;">🚪 Exit</button>
+            </div>
+        </div>
+
+        <div style="max-width: 800px; margin: 40px auto;">
+            <div style="background: linear-gradient(135deg, rgba(99, 102, 241, 0.15) 0%, rgba(139, 92, 246, 0.15) 100%); border: 2px solid rgba(99, 102, 241, 0.4); border-radius: 16px; padding: 30px; margin: 30px 0; box-shadow: 0 8px 32px rgba(99, 102, 241, 0.2);">
+                <div style="display: flex; align-items: center; margin-bottom: 20px;">
+                    <div style="background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%); width: 50px; height: 50px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 24px; margin-right: 15px; box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4);">🔍</div>
+                    <h3 style="margin: 0; font-size: 22px; font-weight: 700;">Search Instructions</h3>
+                </div>
+                <ul style="list-style: none; padding: 0; margin: 0;">
+                    <li style="padding: 12px 0; border-bottom: 1px solid rgba(99, 102, 241, 0.2); display: flex; align-items: center;">
+                        <span style="color: #10b981; font-size: 20px; margin-right: 12px;">✓</span>
+                        <span style="font-size: 16px;">Enter your Ticket ID to view application status</span>
+                    </li>
+                    <li style="padding: 12px 0; border-bottom: 1px solid rgba(99, 102, 241, 0.2); display: flex; align-items: center;">
+                        <span style="color: #10b981; font-size: 20px; margin-right: 12px;">✓</span>
+                        <span style="font-size: 16px;">Ticket ID format: <strong>8 characters</strong> (e.g., ABC12345)</span>
+                    </li>
+                    <li style="padding: 12px 0; display: flex; align-items: center;">
+                        <span style="color: #10b981; font-size: 20px; margin-right: 12px;">✓</span>
+                        <span style="font-size: 16px;">Download report available for completed applications</span>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="form-group">
+                <label>Enter Ticket ID</label>
+                <input type="text" id="ticketSearch" placeholder="Enter 8-character Ticket ID" maxlength="8" onkeypress="if(event.key==='Enter') searchRecord()">
+            </div>
+            <button class="btn" onclick="searchRecord()">🔍 Search</button>
+
+            <div id="searchResults" style="margin-top: 40px; display: none;">
+                <hr style="border: 1px solid rgba(99, 102, 241, 0.2); margin: 30px 0;">
+                
+                <h2>📋 Application Details</h2>
+                
+                <div id="statusCard" class="result-card" style="margin: 30px 0;">
+                    <h1 id="statusTitle">-</h1>
+                    <p id="statusMessage">-</p>
+                </div>
+
+                <div style="background: rgba(99, 102, 241, 0.1); padding: 30px; border-radius: 15px; margin: 20px 0;">
+                    <h3>👤 Applicant Information</h3>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 20px;">
+                        <div>
+                            <p><strong>Name:</strong> <span id="recordName">-</span></p>
+                            <p><strong>Aadhaar:</strong> <span id="recordAadhaar">-</span></p>
+                            <p><strong>PAN:</strong> <span id="recordPAN">-</span></p>
+                        </div>
+                        <div>
+                            <p><strong>Ticket ID:</strong> <span id="recordTicket">-</span></p>
+                            <p><strong>Risk Score:</strong> <span id="recordScore">-</span></p>
+                            <p><strong>Face Match:</strong> <span id="recordFace">-</span></p>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="background: rgba(139, 92, 246, 0.1); padding: 30px; border-radius: 15px; margin: 20px 0;">
+                    <h3>📝 Decision Details</h3>
+                    <div id="recordReasons" style="margin-top: 15px;"></div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 30px;">
+                    <button class="btn" onclick="downloadRecordReport()">📥 Download Report</button>
+                    <button class="btn" onclick="window.location.href='/'">🏠 Back to Home</button>
+                </div>
+            </div>
+
+            <div id="noResults" style="display: none; text-align: center; margin-top: 40px;">
+                <div style="font-size: 80px; margin: 20px 0;">❌</div>
+                <h2>No Record Found</h2>
+                <p style="margin-top: 15px; opacity: 0.7;">Please check your Ticket ID and try again</p>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script>
+        let currentRecord = null;
+
+        async function searchRecord() {
+            const ticketId = document.getElementById('ticketSearch').value.trim();
+            
+            if (!ticketId || ticketId.length !== 8) {
+                kycApp.showNotification('Please enter valid 8-character Ticket ID', 'error');
+                return;
+            }
+            
+            kycApp.showLoading('Searching records...');
+            const result = await kycApp.apiCall('/api/search-record', 'POST', { ticket_id: ticketId });
+            kycApp.hideLoading();
+            
+            if (result.error) {
+                document.getElementById('searchResults').style.display = 'none';
+                document.getElementById('noResults').style.display = 'block';
+            } else {
+                currentRecord = result;
+                displayRecord(result);
+                document.getElementById('searchResults').style.display = 'block';
+                document.getElementById('noResults').style.display = 'none';
+            }
+        }
+
+        function displayRecord(record) {
+            const statusCard = document.getElementById('statusCard');
+            const statusTitle = document.getElementById('statusTitle');
+            const statusMessage = document.getElementById('statusMessage');
+            
+            if (record.decision === 'APPROVED') {
+                statusCard.className = 'result-card approved';
+                statusTitle.textContent = '✅ APPROVED';
+                statusMessage.textContent = 'Application has been approved';
+            } else if (record.decision === 'REJECTED') {
+                statusCard.className = 'result-card rejected';
+                statusTitle.textContent = '❌ REJECTED';
+                statusMessage.textContent = 'Application has been rejected';
+            } else {
+                statusCard.className = 'result-card review';
+                statusTitle.textContent = '⚠️ MANUAL REVIEW';
+                statusMessage.textContent = 'Application under manual review';
+            }
+            
+            document.getElementById('recordName').textContent = record.user_name || '-';
+            document.getElementById('recordAadhaar').textContent = record.aadhar_number || '-';
+            document.getElementById('recordPAN').textContent = record.pan_number || '-';
+            document.getElementById('recordTicket').textContent = record.ticket_id || '-';
+            document.getElementById('recordScore').textContent = (record.risk_score || 0) + '/100';
+            
+            const facePercentage = Math.max(0, (1 - (record.face_match_score || 1)) * 100).toFixed(1);
+            document.getElementById('recordFace').textContent = facePercentage + '%';
+            
+            const reasons = record.decision_reasons || [];
+            document.getElementById('recordReasons').innerHTML = reasons
+                .map(r => `<p>• ${r}</p>`)
+                .join('');
+        }
+
+        function downloadRecordReport() {
+            if (!currentRecord) return;
+            
+            const content = `
+========================================
+       KYC APPLICATION REPORT
+========================================
+
+Ticket ID: ${currentRecord.ticket_id}
+Retrieved: ${new Date().toLocaleString()}
+
+--- APPLICANT DETAILS ---
+Name: ${currentRecord.user_name}
+Aadhaar: ${currentRecord.aadhar_number}
+PAN: ${currentRecord.pan_number}
+
+--- VERIFICATION RESULTS ---
+Decision: ${currentRecord.decision}
+Risk Score: ${currentRecord.risk_score}/100
+Face Match Score: ${currentRecord.face_match_score}
+
+--- DECISION REASONS ---
+${(currentRecord.decision_reasons || []).map(r => '• ' + r).join('\n')}
+
+========================================
+        Smart e-KYC System
+========================================
+            `;
+            
+            const blob = new Blob([content], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `KYC_Report_${currentRecord.ticket_id}.txt`;
+            a.click();
+        }
+    </script>
+</body>
+</html>

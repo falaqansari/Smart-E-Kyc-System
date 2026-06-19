@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>New KYC Application</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div style="flex: 1;">
+                <h1>📝 New KYC Application</h1>
+            </div>
+            <div style="flex: 1; display: flex; justify-content: center;">
+                <div class="score-box" style="max-width: 200px;">
+                    <p style="margin: 0; font-size: 12px;">Score</p>
+                    <h3 id="currentScore">0/100</h3>
+                </div>
+            </div>
+            <div style="flex: 1; display: flex; justify-content: flex-end; gap: 10px;">
+                <button id="themeToggle" class="theme-toggle">☀️ Light</button>
+                <button class="btn btn-danger" onclick="window.location.href='/'" style="max-width: 150px;">🚪 Exit</button>
+            </div>
+        </div>
+
+        <div class="progress-container">
+            <div class="progress-steps">
+                <span class="progress-step active">Details</span>
+                <span class="progress-step">Aadhaar</span>
+                <span class="progress-step">PAN</span>
+                <span class="progress-step">OTP</span>
+                <span class="progress-step">Face</span>
+                <span class="progress-step">KBA</span>
+                <span class="progress-step">Result</span>
+            </div>
+            <div class="progress-bar">
+                <div id="progressFill" class="progress-fill" style="width: 0%;"></div>
+            </div>
+            <p style="text-align: center; margin-top: 10px; font-size: 13px;">Step <span id="stepNumber">1</span> of 7</p>
+        </div>
+
+        <hr style="border: 1px solid rgba(99, 102, 241, 0.2); margin: 30px 0;">
+
+        <div class="app-layout">
+            <div class="left-panel">
+                <div class="ai-agent">
+                    <img src="{{ url_for('static', filename='css/turing-test.gif') }}" alt="AI Assistant" style="width: 140px; height: 140px; margin: 15px 0; border-radius: 12px;">
+                    <h4>AI Assistant</h4>
+                    <p style="font-size: 12px; opacity: 0.7; margin-top: 5px;">Monitoring your session</p>
+                </div>
+                
+                <div class="camera-feed" style="aspect-ratio: 1/1; max-width: 100%; position: relative;">
+                    <video id="cameraFeed" autoplay playsinline style="width: 100%; height: 100%; object-fit: cover; border-radius: 10px;"></video>
+                    <div id="cameraError" style="display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center; color: #ef4444;">
+                        <p>📷 Camera access required</p>
+                        <p style="font-size: 12px;">Please allow camera permission</p>
+                    </div>
+                </div>
+                
+                <div id="warningBox" class="warning-box" style="display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 1000; background: rgba(239, 68, 68, 0.95); padding: 30px; border-radius: 15px; box-shadow: 0 10px 40px rgba(0,0,0,0.5); min-width: 300px; text-align: center;">
+                    <p style="font-size: 24px; margin: 0;">⚠️ Warning: <span id="warningCount">0</span>/3</p>
+                    <p id="warningMessage" style="font-size: 16px; margin-top: 10px;">Multiple faces detected!</p>
+                </div>
+            </div>
+
+            <div id="mainContent" class="center-panel">
+                <!-- Step 0: Name Entry -->
+                <div id="step0" class="step-content">
+                    <h2>👤 Enter Your Details</h2>
+                    <div class="guideline-box">
+                        <strong>📋 Guidelines</strong>
+                        <ul>
+                            <li>Enter your full name as per Aadhaar card</li>
+                            <li>Ensure correct spelling</li>
+                            <li>Press Enter or click Next to proceed</li>
+                        </ul>
+                    </div>
+                    <div class="form-group">
+                        <label>Full Name (as per Aadhaar)</label>
+                        <input type="text" id="userName" placeholder="Enter your full name" onkeypress="if(event.key==='Enter') submitName()">
+                    </div>
+                    <button class="btn" onclick="submitName()">Next →</button>
+                    <button class="btn" onclick="skipStep('name', 1)" style="background: #6b7280; margin-top: 10px; padding: 10px; font-size: 14px;">⏭️ Skip</button>
+                </div>
+
+                <!-- Step 1: Aadhaar Upload -->
+                <div id="step1" class="step-content" style="display: none;">
+                    <h2>📄 Upload Aadhaar Card</h2>
+                    <p><strong>Applicant:</strong> <span id="applicantName1"></span></p>
+                    <div class="guideline-box">
+                        <strong>📋 Upload Guidelines</strong>
+                        <ul>
+                            <li>File size: Maximum 10 MB</li>
+                            <li>Format: PNG, JPG, or JPEG only</li>
+                            <li>Image should be clear and readable</li>
+                            <li>All corners of the card should be visible</li>
+                        </ul>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                        <div class="form-group">
+                            <label>Aadhaar Front Side</label>
+                            <input type="file" id="aadhaarFront" accept="image/*">
+                        </div>
+                        <div class="form-group">
+                            <label>Aadhaar Back Side</label>
+                            <input type="file" id="aadhaarBack" accept="image/*">
+                        </div>
+                    </div>
+                    <button class="btn" onclick="uploadAadhaar()">Next →</button>
+                    <button class="btn" onclick="skipStep('aadhar', 2)" style="background: #6b7280; margin-top: 10px; padding: 10px; font-size: 14px;">⏭️ Skip</button>
+                </div>
+
+                <!-- Step 2: PAN Upload -->
+                <div id="step2" class="step-content" style="display: none;">
+                    <h2>💳 Upload PAN Card</h2>
+                    <p><strong>Applicant:</strong> <span id="applicantName2"></span></p>
+                    <div class="guideline-box">
+                        <strong>📋 Upload Guidelines</strong>
+                        <ul>
+                            <li>File size: Maximum 10 MB</li>
+                            <li>Format: PNG, JPG, or JPEG only</li>
+                            <li>PAN card should be clearly visible</li>
+                        </ul>
+                    </div>
+                    <div class="form-group">
+                        <label>Upload PAN Card</label>
+                        <input type="file" id="panCard" accept="image/*">
+                    </div>
+                    <button class="btn" onclick="uploadPAN()">Next →</button>
+                    <button class="btn" onclick="skipStep('pan', 3)" style="background: #6b7280; margin-top: 10px; padding: 10px; font-size: 14px;">⏭️ Skip</button>
+                </div>
+
+                <!-- Step 3: OTP Verification -->
+                <div id="step3" class="step-content" style="display: none;">
+                    <h2>📱 OTP Verification</h2>
+                    <p><strong>Applicant:</strong> <span id="applicantName3"></span></p>
+                    <div class="info-box" style="background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(5, 150, 105, 0.1)); border: 2px solid #10b981; padding: 25px;">
+                        <strong style="font-size: 18px;">ℹ️ OTP Information</strong>
+                        <p style="margin-top: 15px; font-size: 16px;">📱 A 6-digit OTP has been generated for verification</p>
+                        <div style="margin-top: 20px; padding: 20px; background: rgba(99, 102, 241, 0.1); border-radius: 10px; text-align: center; border: 2px dashed #6366f1;">
+                            <p style="margin: 0; font-size: 14px; opacity: 0.8; text-transform: uppercase; letter-spacing: 1px;">Your OTP Code</p>
+                            <p style="margin: 10px 0 0 0; font-size: 36px; font-weight: bold; color: #6366f1; letter-spacing: 8px; font-family: monospace;" id="otpDisplay">------</p>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Enter 6-digit OTP</label>
+                        <input type="text" id="otpInput" maxlength="6" placeholder="Enter OTP" onkeypress="if(event.key==='Enter') verifyOTP()">
+                    </div>
+                    <button class="btn" onclick="verifyOTP()">Verify →</button>
+                    <button class="btn" onclick="skipStep('otp', 4)" style="background: #6b7280; margin-top: 10px; padding: 10px; font-size: 14px;">⏭️ Skip</button>
+                </div>
+
+                <!-- Step 4: Face Verification -->
+                <div id="step4" class="step-content" style="display: none;">
+                    <h2>📸 Face Verification</h2>
+                    <p><strong>Applicant:</strong> <span id="applicantName4"></span></p>
+                    <div class="guideline-box">
+                        <strong>📋 Live Capture Guidelines</strong>
+                        <ul>
+                            <li>Look directly at the camera</li>
+                            <li>Ensure good lighting on your face</li>
+                            <li>Remove glasses and cap if wearing</li>
+                            <li>Keep neutral expression</li>
+                            <li>Click "Capture Photo" button when ready</li>
+                        </ul>
+                    </div>
+                    <button class="btn" onclick="openCaptureModal()">📸 Capture Photo</button>
+                    <button class="btn" onclick="skipStep('face', 5)" style="background: #6b7280; margin-top: 10px; padding: 10px; font-size: 14px;">⏭️ Skip</button>
+                </div>
+
+                <!-- Capture Modal -->
+                <div id="captureModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 9999; justify-content: center; align-items: center;">
+                    <div style="background: var(--bg-color); padding: 30px; border-radius: 15px; max-width: 600px; text-align: center;">
+                        <h2>📸 Capture Your Selfie</h2>
+                        <video id="modalCamera" autoplay playsinline style="width: 100%; max-width: 400px; border-radius: 10px; margin: 20px 0;"></video>
+                        <canvas id="captureCanvas" style="display: none;"></canvas>
+                        <img id="capturedImage" style="display: none; max-width: 400px; border-radius: 10px; margin: 20px 0;" />
+                        <div style="display: flex; gap: 10px; justify-content: center; margin-top: 20px;">
+                            <button class="btn" id="captureBtn" onclick="captureSelfie()">📸 Capture</button>
+                            <button class="btn" id="recaptureBtn" onclick="recaptureSelfie()" style="display: none;">🔄 Recapture</button>
+                            <button class="btn" id="confirmBtn" onclick="confirmCapture()" style="display: none;">✅ Confirm & Verify</button>
+                            <button class="btn btn-danger" onclick="closeCaptureModal()">❌ Cancel</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 5: KBA -->
+                <div id="step5" class="step-content" style="display: none;">
+                    <h2>❓ Knowledge-Based Authentication</h2>
+                    <p><strong>Applicant:</strong> <span id="applicantName5"></span></p>
+                    <div class="info-box">
+                        <strong>ℹ️ KBA Information</strong>
+                        <ul>
+                            <li>Answer at least 2 out of 3 questions correctly</li>
+                            <li>All answers are based on your submitted documents</li>
+                        </ul>
+                    </div>
+                    <div class="form-group">
+                        <label>1️⃣ What is your Date of Birth? (DD/MM/YYYY)</label>
+                        <div style="display: flex; gap: 10px; align-items: center;">
+                            <select id="dobDay" style="flex: 1;">
+                                <option value="">Day</option>
+                            </select>
+                            <select id="dobMonth" style="flex: 1;">
+                                <option value="">Month</option>
+                            </select>
+                            <select id="dobYear" style="flex: 1;">
+                                <option value="">Year</option>
+                            </select>
+                        </div>
+                        <input type="text" id="kbaQ1" placeholder="DD/MM/YYYY" style="margin-top: 10px;" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label>2️⃣ What are the middle 4 digits of your Aadhaar?</label>
+                        <input type="text" id="kbaQ2" maxlength="4" placeholder="XXXX" onkeypress="if(event.key==='Enter') document.getElementById('kbaQ3').focus()">
+                    </div>
+                    <div class="form-group">
+                        <label>3️⃣ What are the 4 numeric digits of your PAN?</label>
+                        <input type="text" id="kbaQ3" maxlength="4" placeholder="XXXX" onkeypress="if(event.key==='Enter') verifyKBA()">
+                    </div>
+                    <button class="btn" onclick="verifyKBA()">Submit →</button>
+                    <button class="btn" onclick="skipStep('kba', 6)" style="background: #6b7280; margin-top: 10px; padding: 10px; font-size: 14px;">⏭️ Skip</button>
+                </div>
+
+                <!-- Step 6: Result -->
+                <div id="step6" class="step-content" style="display: none;">
+                    <div id="resultCard" class="result-card">
+                        <div style="text-align: center; padding: 40px 20px;">
+                            <div id="resultIcon" style="font-size: 80px; margin-bottom: 20px;">⏳</div>
+                            <h1 id="resultTitle" style="margin: 0; font-size: 32px;">Processing...</h1>
+                            <p id="resultMessage" style="margin-top: 15px; font-size: 16px; opacity: 0.8;">Please wait while we generate your report</p>
+                        </div>
+                    </div>
+                    
+                    <div id="reportDetails" style="display: none;">
+                        <!-- Summary Card -->
+                        <div style="background: linear-gradient(135deg, rgba(99, 102, 241, 0.1), rgba(139, 92, 246, 0.1)); border-radius: 15px; padding: 30px; margin-bottom: 30px; border: 1px solid rgba(99, 102, 241, 0.2);">
+                            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 25px;">
+                                <div style="text-align: center;">
+                                    <p style="margin: 0; font-size: 13px; opacity: 0.7; text-transform: uppercase; letter-spacing: 1px;">Ticket ID</p>
+                                    <h2 id="ticketId" style="margin: 10px 0 0 0; font-size: 24px; color: #6366f1;">-</h2>
+                                </div>
+                                <div style="text-align: center; border-left: 1px solid rgba(99, 102, 241, 0.2); border-right: 1px solid rgba(99, 102, 241, 0.2);">
+                                    <p style="margin: 0; font-size: 13px; opacity: 0.7; text-transform: uppercase; letter-spacing: 1px;">Final Score</p>
+                                    <h2 id="finalScore" style="margin: 10px 0 0 0; font-size: 24px; color: #6366f1;">-</h2>
+                                </div>
+                                <div style="text-align: center;">
+                                    <p style="margin: 0; font-size: 13px; opacity: 0.7; text-transform: uppercase; letter-spacing: 1px;">Face Match</p>
+                                    <h2 id="faceMatch" style="margin: 10px 0 0 0; font-size: 24px; color: #6366f1;">-</h2>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Score Breakdown -->
+                        <div style="background: var(--card-bg); border-radius: 15px; padding: 25px; margin-bottom: 25px; border: 1px solid var(--border-color);">
+                            <h3 style="margin: 0 0 20px 0; font-size: 18px; display: flex; align-items: center; gap: 10px;">
+                                <span style="font-size: 24px;">📈</span> Score Breakdown
+                            </h3>
+                            <div id="scoreBreakdown" style="display: grid; gap: 12px;"></div>
+                        </div>
+                        
+                        <!-- Decision Reasons -->
+                        <div style="background: var(--card-bg); border-radius: 15px; padding: 25px; margin-bottom: 30px; border: 1px solid var(--border-color);">
+                            <h3 style="margin: 0 0 20px 0; font-size: 18px; display: flex; align-items: center; gap: 10px;">
+                                <span style="font-size: 24px;">📝</span> Decision Summary
+                            </h3>
+                            <div id="decisionReasons" style="display: grid; gap: 10px;"></div>
+                        </div>
+                        
+                        <!-- Action Buttons -->
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                            <button class="btn" onclick="downloadReport()" style="background: linear-gradient(135deg, #6366f1, #8b5cf6); padding: 15px; font-size: 16px;">
+                                📥 Download Report
+                            </button>
+                            <button class="btn" onclick="window.location.href='/'" style="background: linear-gradient(135deg, #10b981, #059669); padding: 15px; font-size: 16px;">
+                                🏠 Back to Home
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/application.js') }}"></script>
+</body>
+</html>
